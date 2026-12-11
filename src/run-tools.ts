@@ -1,4 +1,3 @@
-import { LabdError } from "./errors.js";
 import type {
   ChatCompletion,
   ChatCompletionCreateParamsNonStreaming,
@@ -24,14 +23,14 @@ export async function runTools(create: CreateCompletion, params: RunToolsParams,
   const { tools, maxRounds = DEFAULT_MAX_ROUNDS } = options;
   const messages = [...params.messages];
   const definitions = tools.map((tool) => ({ type: tool.type, function: tool.function }));
-  for (let round = 1; round <= maxRounds; round++) {
+  for (let round = 1; ; round++) {
     const completion = await create({ ...params, messages, tools: definitions });
     const message = completion.choices[0]?.message;
-    if (!message?.tool_calls?.length) return completion;
+    // A tool result after the last round cannot reach the model, so the loop does not run those tools.
+    if (!message?.tool_calls?.length || round >= maxRounds) return completion;
     messages.push({ role: "assistant", content: message.content, tool_calls: message.tool_calls });
     for (const call of message.tool_calls) messages.push(await callTool(tools, call));
   }
-  throw new LabdError(`The model still called tools after ${maxRounds} rounds. Raise maxRounds or check the tool results.`);
 }
 
 async function callTool(tools: RunnableTool[], call: ChatCompletionMessageToolCall): Promise<ChatCompletionToolMessageParam> {

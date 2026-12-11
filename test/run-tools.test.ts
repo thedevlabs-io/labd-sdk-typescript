@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { LabdError, type ChatCompletionMessageToolCall, type RunnableTool } from "../src/index.js";
+import { type ChatCompletionMessageToolCall, type RunnableTool } from "../src/index.js";
 import { jsonResponse, mockFetch, requestOf, testClient } from "./helpers.js";
 
 function completion(message: { content: string | null; tool_calls?: ChatCompletionMessageToolCall[] }) {
@@ -72,13 +72,15 @@ describe("chat.completions.runTools", () => {
     });
   });
 
-  it("throws when the model still calls tools after maxRounds", async () => {
-    const reply = () => jsonResponse(completion({ content: null, tool_calls: [toolCall("call_1", "weather", "{}")] }));
-    const fetch = mockFetch(reply(), reply(), reply());
+  it("returns the last completion after maxRounds without running its tools", async () => {
+    const last = completion({ content: null, tool_calls: [toolCall("call_2", "weather", "{}")] });
+    const fetch = mockFetch(jsonResponse(completion({ content: null, tool_calls: [toolCall("call_1", "weather", "{}")] })), jsonResponse(last));
+    const handler = vi.fn(() => "sunny");
 
-    const run = testClient(fetch).chat.completions.runTools(PARAMS, { tools: [weatherTool(() => "sunny")], maxRounds: 2 });
+    const result = await testClient(fetch).chat.completions.runTools(PARAMS, { tools: [weatherTool(handler)], maxRounds: 2 });
 
-    await expect(run).rejects.toBeInstanceOf(LabdError);
+    expect(result).toEqual(last);
     expect(fetch).toHaveBeenCalledTimes(2);
+    expect(handler).toHaveBeenCalledTimes(1);
   });
 });
