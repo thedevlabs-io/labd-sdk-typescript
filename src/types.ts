@@ -141,3 +141,16 @@ export type ChatCompletionChunk = {
   usage?: CompletionUsage | null;
   credits?: Credits;
 };
+
+export type Model = { id: string; object: "model"; created: number; owned_by: string };
+
+export type ModelList = { object: "list"; data: Model[] };
+
+export type UsageActivityParams = {
+  // Minutes east of UTC, from -840 to 840. The server groups the activity by days in this time zone.
+  offset?: number;
+};
+
+export type ActivityBucket = { day: string; surface: string; turns: number; input: number; output: number };
+
+export type UsageActivity = { days: ActivityBucket[]; hours: number[] };

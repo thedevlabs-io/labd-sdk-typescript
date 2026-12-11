@@ -2,6 +2,8 @@ import { readText, send, type Fetch, type HttpResponse } from "./core.js";
 import { LabdError } from "./errors.js";
 import { parseJson } from "./json.js";
 import { Chat } from "./resources/chat.js";
+import { Models } from "./resources/models.js";
+import { Usage } from "./resources/usage.js";
 import { Stream } from "./streaming.js";
 
 export type ClientOptions = {
@@ -31,6 +33,8 @@ export class Labd {
   readonly #apiKey: string;
   readonly #fetch: Fetch;
   readonly chat = new Chat(this);
+  readonly models = new Models(this);
+  readonly usage = new Usage(this);
 
   constructor(options: ClientOptions = {}) {
     const apiKey = options.apiKey ?? readEnv("LABD_API_KEY");

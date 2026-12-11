@@ -1,0 +1,42 @@
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { filePartFromBytes, imagePart, imagePartFromBytes, LabdError } from "../src/index.js";
+import { filePartFromPath, imagePartFromPath } from "../src/node.js";
+
+const NOTE_PATH = fileURLToPath(new URL("fixtures/note.txt", import.meta.url));
+
+describe("content parts", () => {
+  it("builds an image part from a URL", () => {
+    expect(imagePart(new URL("https://example.com/cat.png"))).toEqual({
+      type: "image_url",
+      image_url: { url: "https://example.com/cat.png" },
+    });
+  });
+
+  it("builds an image part from bytes larger than one base64 chunk", () => {
+    const bytes = Uint8Array.from({ length: 40_000 }, (_, index) => index % 256);
+    const expected = `data:image/png;base64,${Buffer.from(bytes).toString("base64")}`;
+    expect(imagePartFromBytes(bytes, "image/png").image_url.url).toBe(expected);
+  });
+
+  it("builds a file part from bytes", () => {
+    const bytes = new TextEncoder().encode("Hello labd.\n");
+    expect(filePartFromBytes(bytes.buffer, { filename: "note.txt", mimeType: "text/plain" })).toEqual({
+      type: "file",
+      file: { filename: "note.txt", file_data: "data:text/plain;base64,SGVsbG8gbGFiZC4K" },
+    });
+  });
+
+  it("builds a file part from a path", async () => {
+    expect(await filePartFromPath(NOTE_PATH)).toEqual({
+      type: "file",
+      file: { filename: "note.txt", file_data: "data:text/plain;base64,SGVsbG8gbGFiZC4K" },
+    });
+  });
+
+  it("refuses a path with an extension it cannot map to a type", async () => {
+    await expect(imagePartFromPath(NOTE_PATH)).rejects.toThrow(
+      new LabdError('Unknown type for "note.txt". Use .png, .jpg, .jpeg, .gif, .webp, or call imagePartFromBytes with a mimeType.'),
+    );
+  });
+});
