@@ -16,5 +16,6 @@ export {
 } from "./errors.js";
 export { ChatCompletionStream, type ChatCompletionStreamEvent } from "./chat-completion-stream.js";
 export { Chat, Completions } from "./resources/chat.js";
+export type { RunnableTool, RunToolsOptions, RunToolsParams } from "./run-tools.js";
 export { Stream } from "./streaming.js";
 export type * from "./types.js";
