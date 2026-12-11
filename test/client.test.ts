@@ -81,11 +81,11 @@ describe("errors", () => {
 });
 
 describe("retries", () => {
-  it("waits for Retry-After and then retries", async () => {
+  it("waits for the server's 60 second Retry-After and then retries", async () => {
     vi.useFakeTimers();
-    const fetch = mockFetch(jsonResponse({}, 503, { "retry-after": "2" }), jsonResponse({ ok: true }));
+    const fetch = mockFetch(jsonResponse({}, 503, { "retry-after": "60" }), jsonResponse({ ok: true }));
     const result = testClient(fetch).get("/x");
-    await vi.advanceTimersByTimeAsync(1999);
+    await vi.advanceTimersByTimeAsync(59_999);
     expect(fetch).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     await expect(result).resolves.toEqual({ ok: true });
