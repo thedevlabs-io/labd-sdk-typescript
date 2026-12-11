@@ -9,7 +9,7 @@ const COMPLETION = {
   object: "chat.completion",
   created: 1765400000,
   model: "labd",
-  choices: [{ index: 0, message: { role: "assistant", content: "Hello." }, finish_reason: "stop" }],
+  choices: [{ index: 0, message: { role: "assistant", content: "Hello.", refusal: null }, logprobs: null, finish_reason: "stop" }],
   usage: { prompt_tokens: 3, completion_tokens: 2, total_tokens: 5 },
   credits: CREDITS,
 };
@@ -94,8 +94,10 @@ describe("chat.completions.stream", () => {
       message: {
         role: "assistant",
         content: "Let me check.",
+        refusal: null,
         tool_calls: [{ id: "call_1", type: "function", function: { name: "weather", arguments: '{"city":"Pune"}' } }],
       },
+      logprobs: null,
       finish_reason: "tool_calls",
     });
     expect(final).toMatchObject({ id: "chatcmpl_1", object: "chat.completion", usage: COMPLETION.usage, credits: CREDITS });
@@ -111,7 +113,7 @@ describe("chat.completions.stream", () => {
   it("returns the final completion without an explicit iteration", async () => {
     const stream = testClient(sseFetch([sseText(TEXT_CHUNKS)])).chat.completions.stream({ model: "labd", messages: MESSAGES });
     const final = await stream.finalChatCompletion();
-    expect(final.choices[0]?.message).toEqual({ role: "assistant", content: "Hello." });
+    expect(final.choices[0]?.message).toEqual({ role: "assistant", content: "Hello.", refusal: null });
   });
 
   it("throws APIUserAbortError when the caller's signal aborts mid-stream", async () => {

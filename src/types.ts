@@ -67,10 +67,7 @@ export type ChatCompletionCreateParamsBase = {
   parallel_tool_calls?: boolean;
   max_tokens?: number;
   max_completion_tokens?: number;
-  temperature?: number;
-  top_p?: number;
   stop?: string | string[];
-  user?: string;
   response_format?: ResponseFormat;
   effort?: Effort;
 };
@@ -103,6 +100,7 @@ export type Credits = {
 export type ChatCompletionMessage = {
   role: "assistant";
   content: string | null;
+  refusal: null;
   tool_calls?: ChatCompletionMessageToolCall[];
 };
 
@@ -111,7 +109,7 @@ export type ChatCompletion = {
   object: "chat.completion";
   created: number;
   model: string;
-  choices: { index: number; message: ChatCompletionMessage; finish_reason: FinishReason }[];
+  choices: { index: number; message: ChatCompletionMessage; logprobs: null; finish_reason: FinishReason }[];
   usage?: CompletionUsage;
   credits?: Credits;
 };

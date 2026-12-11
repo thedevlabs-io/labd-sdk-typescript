@@ -94,7 +94,7 @@ class CompletionSnapshot {
   completion(): ChatCompletion {
     if (!this.#chunk || !this.#finishReason) throw new LabdError("The stream ended without a finish reason.");
     const { id, created, model } = this.#chunk;
-    const message = { role: "assistant" as const, content: this.#content };
+    const message = { role: "assistant" as const, content: this.#content, refusal: null };
     return {
       id,
       object: "chat.completion",
@@ -104,6 +104,7 @@ class CompletionSnapshot {
         {
           index: 0,
           message: this.#toolCalls.length > 0 ? { ...message, tool_calls: this.#toolCalls } : message,
+          logprobs: null,
           finish_reason: this.#finishReason,
         },
       ],
