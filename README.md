@@ -77,8 +77,9 @@ The request takes the OpenAI Chat Completions fields that labd supports: `messag
 `developer`, `user`, `assistant` and `tool`, `tools`, `tool_choice`, `parallel_tool_calls`, `max_tokens`,
 `max_completion_tokens` (the server caps both at 16,000), `stop` and `response_format`. labd adds `effort`
 (`low`, `medium` or `high`) to the request and `credits` (the allowance left after the call) to the
-response. labd's models choose their own sampling, so the SDK has no `temperature` or `top_p`. `system` and
-`developer` messages go after labd's own system prompt and do not replace it.
+response. `credits` is missing when the server could not read the balance after it charged the call. The
+answer still comes. labd's models choose their own sampling, so the SDK has no `temperature` or `top_p`.
+`system` and `developer` messages go after labd's own system prompt and do not replace it.
 
 A refusal is not an error. The completion ends with `finish_reason: "content_filter"`.
 
@@ -100,6 +101,10 @@ for await (const chunk of stream) {
 
 `stream.controller.abort()` or a `break` out of the loop stops the stream and closes the connection. After
 an abort, the loop ends without an error.
+
+When the answer fails after the stream started, the server sends one error event and no `[DONE]`. The loop
+then throws the error class of the event's type, for example `InternalServerError` for `api_error`, with
+`code` and no `status`.
 
 The `stream` helper adds events and the final completion:
 
@@ -173,15 +178,20 @@ const completion = await client.chat.completions.create({
 });
 ```
 
-- `imagePart(url)` takes an `https:` or `data:` URL.
+Parts go only in `user` messages. The other roles take text, and the types do not accept a part there.
+
+- `imagePart(url)` takes an `https:` URL, or a `data:` URL of a JPEG, PNG, GIF or WebP image.
 - `imagePartFromBytes(bytes, mimeType)` and `filePartFromBytes(bytes, { filename, mimeType })` take a
   `Uint8Array` (a Node `Buffer` is one) or an `ArrayBuffer`.
 - `imagePartFromPath` and `filePartFromPath` read a file and take the type from its extension: `.png`,
   `.jpg`, `.jpeg`, `.gif` and `.webp` for images, `.pdf`, `.txt` and `.md` for files. They need `node:fs`, so
   they are in the `@thedevlabs-io/labd/node` entry. That entry works in Node, Deno and Bun.
 
-labd reads PDF and plain-text files. Other file types, and images for a model that cannot read them, get a
-`BadRequestError`.
+The file helpers send `file_data` as a `data:` URL. labd reads a PDF, or any file that decodes as UTF-8
+text, such as text, Markdown, CSV or JSON. For a text type without a path helper, use `filePartFromBytes`
+with `mimeType: "text/plain"`. Other files, and images or PDFs while staff's model cannot read them, get a
+`BadRequestError`. The whole request body is at most 4 MiB (a larger one gets a 413), so send a large image
+as an `https:` URL.
 
 ## Usage and models
 
