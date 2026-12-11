@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APIError, APIUserAbortError, type ChatCompletionChunk, type ChatCompletionStreamEvent } from "../src/index.js";
+import { APIUserAbortError, InternalServerError, type ChatCompletionChunk, type ChatCompletionStreamEvent } from "../src/index.js";
 import { CREDITS, chunk, jsonResponse, mockFetch, requestOf, sseFetch, sseText, testClient } from "./helpers.js";
 
 const MESSAGES = [{ role: "user" as const, content: "Hi" }];
@@ -45,12 +45,13 @@ describe("chat.completions.create", () => {
     expect(await collect(stream)).toEqual(TEXT_CHUNKS);
   });
 
-  it("throws the error event that the server sends inside the stream", async () => {
-    const parts = [sseText([chunk({ content: "Hel" })]).replace("data: [DONE]\n\n", ""), 'data: {"error":{"message":"Upstream failed."}}\n\n'];
+  it("throws the error event inside the stream as the class of its error type", async () => {
+    const error = { error: { message: "labd is busy right now.", type: "api_error", code: "upstream", param: null } };
+    const parts = [sseText([chunk({ content: "Hel" })]).replace("data: [DONE]\n\n", ""), `data: ${JSON.stringify(error)}\n\n`];
     const stream = await testClient(sseFetch(parts)).chat.completions.create({ model: "labd", messages: MESSAGES, stream: true });
-    const error = await collect(stream).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(APIError);
-    expect(error).toMatchObject({ message: "Upstream failed.", status: undefined });
+    const thrown = await collect(stream).catch((caught: unknown) => caught);
+    expect(thrown).toBeInstanceOf(InternalServerError);
+    expect(thrown).toMatchObject({ message: "labd is busy right now.", status: undefined, code: "upstream" });
   });
 
   it("ends the iteration when the caller aborts mid-stream", async () => {
