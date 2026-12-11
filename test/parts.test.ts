@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { filePartFromBytes, imagePart, imagePartFromBytes, LabdError } from "../src/index.js";
+import { filePartFromBytes, imagePart, imagePartFromBytes, LabdError, type ChatCompletionMessageParam } from "../src/index.js";
 import { filePartFromPath, imagePartFromPath } from "../src/node.js";
 
 const NOTE_PATH = fileURLToPath(new URL("fixtures/note.txt", import.meta.url));
@@ -11,6 +11,16 @@ describe("content parts", () => {
       type: "image_url",
       image_url: { url: "https://example.com/cat.png" },
     });
+  });
+
+  it("fits image and file parts into user messages only, as labd takes them", () => {
+    const image = imagePart("https://example.com/cat.png");
+    const messages: ChatCompletionMessageParam[] = [
+      { role: "user", content: [image] },
+      // @ts-expect-error: labd takes image and file parts only in user messages.
+      { role: "system", content: [image] },
+    ];
+    expect(messages).toHaveLength(2);
   });
 
   it("builds an image part from bytes larger than one base64 chunk", () => {
