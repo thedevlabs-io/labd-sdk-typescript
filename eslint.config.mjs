@@ -3,7 +3,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 const ONLY_OWN_FILES = {
-  regex: "^(?!\\./)",
+  regex: "^(?!\\.\\.?/)",
   message: "src imports only its own files, so the package runs in Workers, browsers, Deno, Bun and Node.",
 };
 

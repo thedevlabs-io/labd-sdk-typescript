@@ -1,6 +1,8 @@
 import { readText, send, type Fetch, type HttpResponse } from "./core.js";
 import { LabdError } from "./errors.js";
 import { parseJson } from "./json.js";
+import { Chat } from "./resources/chat.js";
+import { Stream } from "./streaming.js";
 
 export type ClientOptions = {
   apiKey?: string | undefined;
@@ -28,6 +30,7 @@ export class Labd {
   readonly maxRetries: number;
   readonly #apiKey: string;
   readonly #fetch: Fetch;
+  readonly chat = new Chat(this);
 
   constructor(options: ClientOptions = {}) {
     const apiKey = options.apiKey ?? readEnv("LABD_API_KEY");
@@ -47,6 +50,10 @@ export class Labd {
 
   async post<T>(path: string, body: unknown, options?: RequestOptions): Promise<T> {
     return parseJson<T>(await readText(await this.send("POST", path, body, options)));
+  }
+
+  async postStream<Item>(path: string, body: unknown, options?: RequestOptions): Promise<Stream<Item>> {
+    return new Stream<Item>(await this.send("POST", path, body, options));
   }
 
   protected send(method: "GET" | "POST", path: string, body: unknown, options: RequestOptions = {}): Promise<HttpResponse> {
