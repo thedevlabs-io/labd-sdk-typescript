@@ -78,8 +78,9 @@ The request takes the OpenAI Chat Completions fields that labd supports: `messag
 `max_completion_tokens` (the server caps both at 16,000), `stop` and `response_format`. labd adds `effort`
 (`low`, `medium` or `high`) to the request and `credits` (the allowance left after the call) to the
 response. `credits` is missing when the server could not read the balance after it charged the call. The
-answer still comes. labd's models choose their own sampling, so the SDK has no `temperature` or `top_p`.
-`system` and `developer` messages go after labd's own system prompt and do not replace it.
+answer still comes. The request also takes `temperature`, `top_p`, `presence_penalty`, `frequency_penalty`,
+`seed` and `user`, so code written for the OpenAI SDK compiles unchanged, but labd ignores them: its models
+choose their own sampling. `system` and `developer` messages go after labd's own system prompt and do not replace it.
 
 A refusal is not an error. The completion ends with `finish_reason: "content_filter"`.
 
@@ -104,7 +105,8 @@ an abort, the loop ends without an error.
 
 When the answer fails after the stream started, the server sends one error event and no `[DONE]`. The loop
 then throws the error class of the event's type, for example `InternalServerError` for `api_error`, with
-`code` and no `status`.
+`code` and no `status`. When the connection closes with no `[DONE]` and no error event, the loop throws
+`APIConnectionError`, so a cut answer does not look complete.
 
 The `stream` helper adds events and the final completion:
 
