@@ -115,11 +115,19 @@ describe("retries", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("does not retry when Retry-After is longer than a minute", async () => {
+  it("does not retry when the monthly allowance is used up", async () => {
     const body = { error: { message: "The monthly allowance is used up.", code: "allowance_exhausted" } };
     const fetch = mockFetch(jsonResponse(body, 429, { "retry-after": "3600" }));
     await expect(testClient(fetch).get("/x")).rejects.toMatchObject({ code: "allowance_exhausted" });
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the backoff when Retry-After is longer than a minute", async () => {
+    vi.useFakeTimers();
+    const fetch = mockFetch(jsonResponse({}, 503, { "retry-after": "3600" }), jsonResponse({ ok: true }));
+    const result = testClient(fetch).get("/x");
+    await vi.advanceTimersByTimeAsync(500);
+    await expect(result).resolves.toEqual({ ok: true });
   });
 });
 

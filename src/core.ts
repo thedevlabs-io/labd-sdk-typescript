@@ -38,10 +38,9 @@ async function attemptOnce(request: HttpRequest, policy: SendPolicy, retry: numb
   }
   const { response } = sent;
   if (response.ok) return { sent };
-  const retryInMs = canRetry && isRetryable(response.status) ? retryDelayMs(response.headers, retry) : undefined;
-  if (retryInMs === undefined) throw await errorFromResponse(response);
-  await response.body?.cancel();
-  return { retryInMs };
+  const error = await errorFromResponse(response);
+  if (!canRetry || !isRetryable(error)) throw error;
+  return { retryInMs: retryDelayMs(response.headers, retry) };
 }
 
 async function fetchOnce(request: HttpRequest, policy: SendPolicy): Promise<HttpResponse> {
@@ -66,14 +65,16 @@ function fetchError(error: unknown, controller: AbortController, userSignal: Abo
   return new APIConnectionError(error);
 }
 
-function isRetryable(status: number): boolean {
+// The allowance resets at the start of the next month, so a retry cannot succeed sooner.
+function isRetryable({ status, code }: APIError): boolean {
+  if (status === undefined || code === "allowance_exhausted") return false;
   return status === 408 || status === 409 || status === 429 || status >= 500;
 }
 
-function retryDelayMs(headers: Headers, retry: number): number | undefined {
+function retryDelayMs(headers: Headers, retry: number): number {
   const retryAfterMs = parseRetryAfterMs(headers.get("retry-after"));
-  if (retryAfterMs === undefined || retryAfterMs < 0) return backoffMs(retry);
-  return retryAfterMs <= MAX_RETRY_AFTER_MS ? retryAfterMs : undefined;
+  const useRetryAfter = retryAfterMs !== undefined && retryAfterMs >= 0 && retryAfterMs <= MAX_RETRY_AFTER_MS;
+  return useRetryAfter ? retryAfterMs : backoffMs(retry);
 }
 
 function parseRetryAfterMs(value: string | null): number | undefined {
