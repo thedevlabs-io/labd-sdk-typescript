@@ -52,7 +52,6 @@ import { Labd } from "@thedevlabs-io/labd";
 const client = new Labd();
 
 const completion = await client.chat.completions.create({
-  model: "labd",
   messages: [{ role: "user", content: "Explain a JavaScript closure in two sentences." }],
 });
 
@@ -72,6 +71,8 @@ console.log(completion.usage, completion.credits);
 
 Each method also takes request options as its last argument: `signal`, `timeout` and `maxRetries`.
 
+`model` is optional. Without it, the client sends `labd`, the only model.
+
 The request takes the OpenAI Chat Completions fields that labd supports: `messages` with the roles `system`,
 `developer`, `user`, `assistant` and `tool`, `tools`, `tool_choice`, `parallel_tool_calls`, `max_tokens`,
 `max_completion_tokens` (the server caps both at 16,000), `stop` and `response_format`. labd adds `effort`
@@ -87,7 +88,6 @@ With `stream: true`, `create` returns an async iterable of `chat.completion.chun
 
 ```ts
 const stream = await client.chat.completions.create({
-  model: "labd",
   messages: [{ role: "user", content: "Write a haiku about tests." }],
   stream: true,
   stream_options: { include_usage: true },
@@ -104,17 +104,18 @@ an abort, the loop ends without an error.
 The `stream` helper adds events and the final completion:
 
 ```ts
-const stream = client.chat.completions.stream({ model: "labd", messages });
+const stream = client.chat.completions.stream({ messages });
 
-for await (const text of stream.textDeltas()) {
+for await (const text of stream.textStream) {
   process.stdout.write(text);
 }
 
 const completion = await stream.finalChatCompletion();
 ```
 
-Iterate the helper itself to get every event: `chunk`, `content.delta` (with the text so far) and
-`tool_calls.function.arguments.delta`. `finalChatCompletion()` joins the content and the tool calls, and
+Iterate the helper itself to get every event, with the names of the OpenAI SDK: `chunk`, `content.delta`
+(with the text so far), `content.done`, `tool_calls.function.arguments.delta` and
+`tool_calls.function.arguments.done`. `finalChatCompletion()` joins the content and the tool calls, and
 keeps the `usage` and `credits` of the last chunk. It reads the whole stream when you did not iterate it.
 Call it after the loop ends. A stream can be read once. `stream.abort()` or the `signal` request option
 stops it, and the iteration then throws `APIUserAbortError`.
@@ -138,15 +139,17 @@ const weather: RunnableTool = {
 };
 
 const completion = await client.chat.completions.runTools(
-  { model: "labd", messages: [{ role: "user", content: "Is it hot in Pune?" }] },
+  { messages: [{ role: "user", content: "Is it hot in Pune?" }] },
   { tools: [weather], maxRounds: 5 },
 );
 ```
 
 The SDK does not check the arguments against the schema. Each round is one chat completion call. The loop
-returns the first completion that calls no tool. When the model still calls tools after `maxRounds` (default
-10), `runTools` throws `LabdError`. Arguments that are not JSON and unknown tool names go back to the model
-as tool results, so that it can try again. An error that a handler throws stops the run.
+returns the first completion that calls no tool. After `maxRounds` (default 10) calls, it returns the last
+completion even when that completion still calls tools (`finish_reason: "tool_calls"`). It does not run
+those tools, because their results could not reach the model. Arguments that are not JSON and unknown tool
+names go back to the model as tool results, so that it can try again. An error that a handler throws stops
+the run.
 
 To run tools yourself, pass `tools` and `tool_choice` to `create` and send the `tool` messages back.
 
@@ -157,7 +160,6 @@ import { imagePart, imagePartFromBytes, filePartFromBytes } from "@thedevlabs-io
 import { imagePartFromPath, filePartFromPath } from "@thedevlabs-io/labd/node";
 
 const completion = await client.chat.completions.create({
-  model: "labd",
   messages: [
     {
       role: "user",
@@ -218,7 +220,7 @@ the server did not answer within `timeout`. `APIUserAbortError` means your `sign
 import { RateLimitError } from "@thedevlabs-io/labd";
 
 try {
-  await client.chat.completions.create({ model: "labd", messages });
+  await client.chat.completions.create({ messages });
 } catch (error) {
   if (error instanceof RateLimitError && error.code === "allowance_exhausted") {
     console.error("The labd allowance is used up.", error.requestId);
@@ -231,9 +233,10 @@ try {
 The client retries a request twice by default after a 408, 409, 429 or 5xx status and after a connection
 error or a timeout. It waits 0.5 s before the first retry and doubles the wait each time, up to 8 s. A random
 jitter makes each wait up to 25% shorter. When the response has a `Retry-After` header of up to 60 seconds,
-the client waits that long instead. A longer `Retry-After` fails at once: when the allowance is used up, the
-server sends the seconds until the month resets. A request is never retried after a
-successful response arrived, so a stream that breaks midway throws. Set `maxRetries: 0` to turn retries off.
+the client waits that long instead. A longer `Retry-After` uses the backoff. A 429 with the code
+`allowance_exhausted` is never retried, because the allowance resets only at the start of the next month. A
+request is never retried after a successful response arrived, so a stream that breaks midway throws. Set
+`maxRetries: 0` to turn retries off.
 
 ## Use the OpenAI SDK instead
 
