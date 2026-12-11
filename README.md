@@ -74,9 +74,12 @@ Each method also takes request options as its last argument: `signal`, `timeout`
 
 The request takes the OpenAI Chat Completions fields that labd supports: `messages` with the roles `system`,
 `developer`, `user`, `assistant` and `tool`, `tools`, `tool_choice`, `parallel_tool_calls`, `max_tokens`,
-`max_completion_tokens`, `temperature`, `top_p`, `stop`, `user` and `response_format`. labd adds `effort`
+`max_completion_tokens` (the server caps both at 16,000), `stop` and `response_format`. labd adds `effort`
 (`low`, `medium` or `high`) to the request and `credits` (the allowance left after the call) to the
-response.
+response. labd's models choose their own sampling, so the SDK has no `temperature` or `top_p`. `system` and
+`developer` messages go after labd's own system prompt and do not replace it.
+
+A refusal is not an error. The completion ends with `finish_reason: "content_filter"`.
 
 ## Streaming
 
@@ -228,7 +231,8 @@ try {
 The client retries a request twice by default after a 408, 409, 429 or 5xx status and after a connection
 error or a timeout. It waits 0.5 s before the first retry and doubles the wait each time, up to 8 s. A random
 jitter makes each wait up to 25% shorter. When the response has a `Retry-After` header of up to 60 seconds,
-the client waits that long instead. A longer `Retry-After` fails at once. A request is never retried after a
+the client waits that long instead. A longer `Retry-After` fails at once: when the allowance is used up, the
+server sends the seconds until the month resets. A request is never retried after a
 successful response arrived, so a stream that breaks midway throws. Set `maxRetries: 0` to turn retries off.
 
 ## Use the OpenAI SDK instead
@@ -247,7 +251,9 @@ const completion = await openai.chat.completions.create({
 });
 ```
 
-Those clients ignore `effort` and `credits`, and they have no `usage` resource.
+Those clients ignore `effort` and `credits`, and they have no `usage` resource. The server accepts and
+ignores `temperature`, `top_p`, `presence_penalty`, `frequency_penalty`, `seed` and `user` from them. Any
+other unknown field is a 400, as at OpenAI.
 
 ## Work on it
 
