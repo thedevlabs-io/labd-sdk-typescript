@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APIUserAbortError, InternalServerError, type ChatCompletionChunk, type ChatCompletionStreamEvent } from "../src/index.js";
+import { APIConnectionError, APIUserAbortError, InternalServerError, type ChatCompletionChunk, type ChatCompletionStreamEvent } from "../src/index.js";
 import { CREDITS, chunk, jsonResponse, mockFetch, requestOf, sseFetch, sseText, testClient } from "./helpers.js";
 
 const MESSAGES = [{ role: "user" as const, content: "Hi" }];
@@ -37,6 +37,13 @@ describe("chat.completions.create", () => {
     expect(init.body).toBe(JSON.stringify({ model: "labd", messages: MESSAGES, effort: "high" }));
   });
 
+  it("sends the OpenAI fields that labd ignores, so OpenAI SDK code compiles unchanged", async () => {
+    const fetch = mockFetch(jsonResponse(COMPLETION));
+    const ignored = { temperature: 0.2, top_p: 1, presence_penalty: 0, frequency_penalty: 0, seed: 1, user: "u-1" };
+    await testClient(fetch).chat.completions.create({ model: "labd", messages: MESSAGES, ...ignored });
+    expect(requestOf(fetch).init.body).toBe(JSON.stringify({ model: "labd", messages: MESSAGES, ...ignored }));
+  });
+
   it("streams chunks when the SSE events arrive split across network reads", async () => {
     const text = sseText(TEXT_CHUNKS);
     const parts = text.match(/[\s\S]{1,7}/g) ?? [];
@@ -52,6 +59,17 @@ describe("chat.completions.create", () => {
     const thrown = await collect(stream).catch((caught: unknown) => caught);
     expect(thrown).toBeInstanceOf(InternalServerError);
     expect(thrown).toMatchObject({ message: "labd is busy right now.", status: undefined, code: "upstream" });
+  });
+
+  it("throws APIConnectionError when the stream closes with no [DONE] and no error event", async () => {
+    const parts = [sseText([chunk({ content: "Hel" })]).replace("data: [DONE]\n\n", "")];
+    const stream = await testClient(sseFetch(parts)).chat.completions.create({ model: "labd", messages: MESSAGES, stream: true });
+    const received: ChatCompletionChunk[] = [];
+    const reading = (async () => {
+      for await (const item of stream) received.push(item);
+    })();
+    await expect(reading).rejects.toBeInstanceOf(APIConnectionError);
+    expect(received).toHaveLength(1);
   });
 
   it("ends the iteration when the caller aborts mid-stream", async () => {

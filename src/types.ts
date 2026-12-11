@@ -71,6 +71,13 @@ export type ChatCompletionCreateParamsBase = {
   stop?: string | string[];
   response_format?: ResponseFormat;
   effort?: Effort;
+  // labd accepts these OpenAI fields and ignores them, so code written for the OpenAI SDK compiles unchanged.
+  temperature?: number;
+  top_p?: number;
+  presence_penalty?: number;
+  frequency_penalty?: number;
+  seed?: number;
+  user?: string;
 };
 
 export type ChatCompletionCreateParamsNonStreaming = ChatCompletionCreateParamsBase & { stream?: false };

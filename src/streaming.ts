@@ -1,5 +1,5 @@
 import type { HttpResponse } from "./core.js";
-import { LabdError, makeAPIError } from "./errors.js";
+import { APIConnectionError, LabdError, makeAPIError } from "./errors.js";
 import { isRecord, parseJson } from "./json.js";
 import { readSSEData } from "./sse.js";
 
@@ -31,9 +31,10 @@ async function* readItems<Item>(response: Response, controller: AbortController)
         continue;
       }
       const item = parseJson<Item>(data);
-      if (isRecord(item) && "error" in item) throw makeAPIError(undefined, item, response.headers);
+      throwIfErrorEvent(item, response.headers);
       yield item;
     }
+    if (!done) throw new APIConnectionError(undefined, "The stream ended before [DONE], so the answer is incomplete.");
   } catch (error) {
     if (controller.signal.aborted) return;
     throw error;
@@ -42,3 +43,6 @@ async function* readItems<Item>(response: Response, controller: AbortController)
   }
 }
 
+function throwIfErrorEvent(item: unknown, headers: Headers): void {
+  if (isRecord(item) && "error" in item) throw makeAPIError(undefined, item, headers);
+}
