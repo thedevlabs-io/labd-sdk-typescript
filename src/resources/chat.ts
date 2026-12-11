@@ -8,7 +8,10 @@ import type {
   ChatCompletionCreateParamsNonStreaming,
   ChatCompletionCreateParamsStreaming,
   ChatCompletionStreamParams,
+  ChatModel,
 } from "../types.js";
+
+const DEFAULT_MODEL: ChatModel = "labd";
 
 export class Chat {
   readonly completions: Completions;
@@ -29,8 +32,9 @@ export class Completions {
   create(params: ChatCompletionCreateParamsStreaming, options?: RequestOptions): Promise<Stream<ChatCompletionChunk>>;
   create(params: ChatCompletionCreateParams, options?: RequestOptions): Promise<ChatCompletion | Stream<ChatCompletionChunk>>;
   create(params: ChatCompletionCreateParams, options?: RequestOptions): Promise<ChatCompletion | Stream<ChatCompletionChunk>> {
-    if (params.stream) return this.#client.postStream<ChatCompletionChunk>("/chat/completions", params, options);
-    return this.#client.post<ChatCompletion>("/chat/completions", params, options);
+    const body = { ...params, model: params.model ?? DEFAULT_MODEL };
+    if (body.stream) return this.#client.postStream<ChatCompletionChunk>("/chat/completions", body, options);
+    return this.#client.post<ChatCompletion>("/chat/completions", body, options);
   }
 
   stream(params: ChatCompletionStreamParams, options?: RequestOptions): ChatCompletionStream {

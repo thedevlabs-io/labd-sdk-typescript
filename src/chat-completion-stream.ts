@@ -13,13 +13,15 @@ import type {
 export type ChatCompletionStreamEvent =
   | { type: "chunk"; chunk: ChatCompletionChunk }
   | { type: "content.delta"; delta: string; snapshot: string }
+  | { type: "content.done"; content: string }
   | {
       type: "tool_calls.function.arguments.delta";
       index: number;
       name: string;
       arguments: string;
       arguments_delta: string;
-    };
+    }
+  | { type: "tool_calls.function.arguments.done"; index: number; name: string; arguments: string };
 
 export type OpenChunkStream = (signal: AbortSignal) => Promise<Stream<ChatCompletionChunk>>;
 
@@ -45,10 +47,8 @@ export class ChatCompletionStream implements AsyncIterable<ChatCompletionStreamE
     this.#finished = true;
   }
 
-  async *textDeltas(): AsyncGenerator<string> {
-    for await (const event of this) {
-      if (event.type === "content.delta") yield event.delta;
-    }
+  get textStream(): AsyncGenerator<string> {
+    return this.#textStream();
   }
 
   async finalChatCompletion(): Promise<ChatCompletion> {
@@ -65,12 +65,21 @@ export class ChatCompletionStream implements AsyncIterable<ChatCompletionStreamE
   abort(): void {
     this.controller.abort();
   }
+
+  async *#textStream(): AsyncGenerator<string> {
+    for await (const event of this) {
+      if (event.type === "content.delta") yield event.delta;
+    }
+  }
 }
+
+type OpenToolCall = { index: number; call: ChatCompletionMessageToolCall };
 
 class CompletionSnapshot {
   #chunk: ChatCompletionChunk | undefined;
   #content: string | null = null;
   readonly #toolCalls: ChatCompletionMessageToolCall[] = [];
+  #openToolCall: OpenToolCall | undefined;
   #finishReason: FinishReason | null = null;
   #usage: CompletionUsage | undefined;
   #credits: Credits | undefined;
@@ -79,22 +88,20 @@ class CompletionSnapshot {
     this.#chunk = chunk;
     this.#usage = chunk.usage ?? this.#usage;
     this.#credits = chunk.credits ?? this.#credits;
-    const events: ChatCompletionStreamEvent[] = [{ type: "chunk", chunk }];
     const choice = chunk.choices[0];
-    if (!choice) return events;
-    this.#finishReason = choice.finish_reason ?? this.#finishReason;
-    const { content, tool_calls: toolCalls = [] } = choice.delta;
-    if (content) {
-      this.#content = (this.#content ?? "") + content;
-      events.push({ type: "content.delta", delta: content, snapshot: this.#content });
-    }
-    return events.concat(toolCalls.map((delta) => this.#addToolCall(delta)));
+    if (!choice) return [{ type: "chunk", chunk }];
+    return [
+      { type: "chunk", chunk },
+      ...this.#addContent(choice.delta.content),
+      ...(choice.delta.tool_calls ?? []).flatMap((delta) => this.#addToolCall(delta)),
+      ...this.#finish(choice.finish_reason),
+    ];
   }
 
   completion(): ChatCompletion {
     if (!this.#chunk || !this.#finishReason) throw new LabdError("The stream ended without a finish reason.");
     const { id, created, model } = this.#chunk;
-    const message = { role: "assistant" as const, content: this.#content, refusal: null };
+    const message = { role: "assistant" as const, content: this.#content };
     return {
       id,
       object: "chat.completion",
@@ -104,7 +111,6 @@ class CompletionSnapshot {
         {
           index: 0,
           message: this.#toolCalls.length > 0 ? { ...message, tool_calls: this.#toolCalls } : message,
-          logprobs: null,
           finish_reason: this.#finishReason,
         },
       ],
@@ -113,18 +119,36 @@ class CompletionSnapshot {
     };
   }
 
-  #addToolCall(delta: ChatCompletionChunkToolCall): ChatCompletionStreamEvent {
-    const call = (this.#toolCalls[delta.index] ??= { id: "", type: "function", function: { name: "", arguments: "" } });
+  #addContent(content: string | null | undefined): ChatCompletionStreamEvent[] {
+    if (!content) return [];
+    this.#content = (this.#content ?? "") + content;
+    return [{ type: "content.delta", delta: content, snapshot: this.#content }];
+  }
+
+  #addToolCall(delta: ChatCompletionChunkToolCall): ChatCompletionStreamEvent[] {
+    const { index } = delta;
+    const previous = this.#openToolCall;
+    const events = previous && previous.index !== index ? [toolCallDone(previous)] : [];
+    const call = (this.#toolCalls[index] ??= { id: "", type: "function", function: { name: "", arguments: "" } });
+    this.#openToolCall = { index, call };
     if (delta.id) call.id = delta.id;
     if (delta.function?.name) call.function.name = delta.function.name;
     const argumentsDelta = delta.function?.arguments ?? "";
     call.function.arguments += argumentsDelta;
-    return {
-      type: "tool_calls.function.arguments.delta",
-      index: delta.index,
-      name: call.function.name,
-      arguments: call.function.arguments,
-      arguments_delta: argumentsDelta,
-    };
+    const { name, arguments: args } = call.function;
+    return [...events, { type: "tool_calls.function.arguments.delta", index, name, arguments: args, arguments_delta: argumentsDelta }];
   }
+
+  #finish(finishReason: FinishReason | null): ChatCompletionStreamEvent[] {
+    if (!finishReason) return [];
+    this.#finishReason = finishReason;
+    const events: ChatCompletionStreamEvent[] = this.#content === null ? [] : [{ type: "content.done", content: this.#content }];
+    if (this.#openToolCall) events.push(toolCallDone(this.#openToolCall));
+    this.#openToolCall = undefined;
+    return events;
+  }
+}
+
+function toolCallDone({ index, call }: OpenToolCall): ChatCompletionStreamEvent {
+  return { type: "tool_calls.function.arguments.done", index, name: call.function.name, arguments: call.function.arguments };
 }

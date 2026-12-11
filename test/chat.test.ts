@@ -88,32 +88,32 @@ describe("chat.completions.stream", () => {
       { type: "content.delta", delta: "Let me check.", snapshot: "Let me check." },
       { type: "tool_calls.function.arguments.delta", index: 0, name: "weather", arguments: '{"ci', arguments_delta: '{"ci' },
       { type: "tool_calls.function.arguments.delta", index: 0, name: "weather", arguments: '{"city":"Pune"}', arguments_delta: 'ty":"Pune"}' },
+      { type: "content.done", content: "Let me check." },
+      { type: "tool_calls.function.arguments.done", index: 0, name: "weather", arguments: '{"city":"Pune"}' },
     ]);
     expect(final.choices[0]).toEqual({
       index: 0,
       message: {
         role: "assistant",
         content: "Let me check.",
-        refusal: null,
         tool_calls: [{ id: "call_1", type: "function", function: { name: "weather", arguments: '{"city":"Pune"}' } }],
       },
-      logprobs: null,
       finish_reason: "tool_calls",
     });
     expect(final).toMatchObject({ id: "chatcmpl_1", object: "chat.completion", usage: COMPLETION.usage, credits: CREDITS });
   });
 
-  it("iterates text deltas and sends stream: true", async () => {
+  it("iterates the text and sends stream: true with the default model", async () => {
     const fetch = sseFetch([sseText(TEXT_CHUNKS)]);
-    const stream = testClient(fetch).chat.completions.stream({ model: "labd", messages: MESSAGES });
-    expect(await collect(stream.textDeltas())).toEqual(["Hel", "lo."]);
-    expect(requestOf(fetch).init.body).toBe(JSON.stringify({ model: "labd", messages: MESSAGES, stream: true }));
+    const stream = testClient(fetch).chat.completions.stream({ messages: MESSAGES });
+    expect(await collect(stream.textStream)).toEqual(["Hel", "lo."]);
+    expect(requestOf(fetch).init.body).toBe(JSON.stringify({ messages: MESSAGES, stream: true, model: "labd" }));
   });
 
   it("returns the final completion without an explicit iteration", async () => {
     const stream = testClient(sseFetch([sseText(TEXT_CHUNKS)])).chat.completions.stream({ model: "labd", messages: MESSAGES });
     const final = await stream.finalChatCompletion();
-    expect(final.choices[0]?.message).toEqual({ role: "assistant", content: "Hello.", refusal: null });
+    expect(final.choices[0]?.message).toEqual({ role: "assistant", content: "Hello." });
   });
 
   it("throws APIUserAbortError when the caller's signal aborts mid-stream", async () => {
@@ -122,7 +122,7 @@ describe("chat.completions.stream", () => {
     const stream = testClient(fetch).chat.completions.stream({ model: "labd", messages: MESSAGES }, { signal: controller.signal });
     const deltas: string[] = [];
     const reading = (async () => {
-      for await (const delta of stream.textDeltas()) {
+      for await (const delta of stream.textStream) {
         deltas.push(delta);
         controller.abort();
       }
