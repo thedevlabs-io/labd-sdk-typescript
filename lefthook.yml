@@ -15,3 +15,5 @@ pre-push:
       run: pnpm test
     - name: build
       run: pnpm build
+    - name: check exports
+      run: pnpm check:exports

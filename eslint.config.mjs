@@ -39,4 +39,11 @@ export default defineConfig([
       "no-restricted-imports": ["error", { patterns: [ONLY_OWN_FILES] }],
     },
   },
+  {
+    files: ["src/json.ts"],
+    rules: {
+      "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "as", objectLiteralTypeAssertions: "never" }],
+      "@typescript-eslint/no-unnecessary-type-parameters": "off",
+    },
+  },
 ]);
