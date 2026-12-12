@@ -49,6 +49,5 @@ async function runHandler(tool: RunnableTool, rawArguments: string): Promise<str
     return `The arguments for "${tool.function.name}" are not valid JSON. Send them as a JSON object.`;
   }
   const result = await tool.handler(args);
-  if (typeof result === "string") return result;
-  return result === undefined ? "" : JSON.stringify(result);
+  return typeof result === "string" ? result : JSON.stringify(result ?? null);
 }
