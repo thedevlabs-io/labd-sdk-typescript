@@ -1,0 +1,1 @@
+{"id":"chatcmpl-0b9c3f1e-5d2a-4e8b-9c7d-3f6a1b2c4d5e","object":"chat.completion","created":1765497600,"model":"labd","choices":[{"index":0,"message":{"role":"assistant","content":"Hi","refusal":null},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":1000,"completion_tokens":500,"total_tokens":1500}}
