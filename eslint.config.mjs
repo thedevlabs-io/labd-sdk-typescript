@@ -40,6 +40,12 @@ export default defineConfig([
     },
   },
   {
+    files: ["src/node.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!\\.\\.?/|node:)", message: "src/node.ts imports only Node built-ins and its own files." }] }],
+    },
+  },
+  {
     files: ["src/json.ts"],
     rules: {
       "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "as", objectLiteralTypeAssertions: "never" }],
