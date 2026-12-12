@@ -1,5 +1,6 @@
 import { ChatCompletionStream } from "../chat-completion-stream.js";
 import type { Labd, RequestOptions } from "../client.js";
+import { runTools, type RunToolsOptions, type RunToolsParams } from "../run-tools.js";
 import type { Stream } from "../streaming.js";
 import type {
   ChatCompletion,
@@ -42,5 +43,9 @@ export class Completions {
       (signal) => this.create({ ...params, stream: true }, { ...options, signal }),
       options?.signal,
     );
+  }
+
+  runTools(params: RunToolsParams, tools: RunToolsOptions, options?: RequestOptions): Promise<ChatCompletion> {
+    return runTools((roundParams) => this.create(roundParams, options), params, tools);
   }
 }
