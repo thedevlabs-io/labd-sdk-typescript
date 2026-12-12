@@ -105,8 +105,8 @@ an abort, the loop ends without an error.
 
 When the answer fails after the stream started, the server sends one error event and no `[DONE]`. The loop
 then throws the error class of the event's type, for example `InternalServerError` for `api_error`, with
-`code` and no `status`. When the connection closes with no `[DONE]` and no error event, the loop throws
-`APIConnectionError`, so a cut answer does not look complete.
+`code` and no `status`. When the connection drops, or closes with no `[DONE]` and no error event, the loop
+throws `APIConnectionError`, so a cut answer does not look complete.
 
 The `stream` helper adds events and the final completion:
 
@@ -130,7 +130,7 @@ stops it, and the iteration then throws `APIUserAbortError`.
 ## Tools
 
 `runTools` runs the tool-call loop. Give each tool a `handler`. It gets the parsed JSON arguments and returns
-a string or a value that the SDK sends as JSON.
+a string or a value that the SDK sends as JSON. A handler that returns nothing sends `null`.
 
 ```ts
 import type { RunnableTool } from "@thedevlabs-io/labd";
@@ -185,13 +185,12 @@ Parts go only in `user` messages. The other roles take text, and the types do no
 - `imagePart(url)` takes an `https:` URL, or a `data:` URL of a JPEG, PNG, GIF or WebP image.
 - `imagePartFromBytes(bytes, mimeType)` and `filePartFromBytes(bytes, { filename, mimeType })` take a
   `Uint8Array` (a Node `Buffer` is one) or an `ArrayBuffer`.
-- `imagePartFromPath` and `filePartFromPath` read a file and take the type from its extension: `.png`,
-  `.jpg`, `.jpeg`, `.gif` and `.webp` for images, `.pdf`, `.txt` and `.md` for files. They need `node:fs`, so
-  they are in the `@thedevlabs-io/labd/node` entry. That entry works in Node, Deno and Bun.
+- `imagePartFromPath` reads an image and takes its type from the extension: `.png`, `.jpg`, `.jpeg`, `.gif`
+  or `.webp`. `filePartFromPath` sends a `.pdf` file as a PDF and any other file as plain text. Both need
+  `node:fs`, so they are in the `@thedevlabs-io/labd/node` entry. That entry works in Node, Deno and Bun.
 
 The file helpers send `file_data` as a `data:` URL. labd reads a PDF, or any file that decodes as UTF-8
-text, such as text, Markdown, CSV or JSON. For a text type without a path helper, use `filePartFromBytes`
-with `mimeType: "text/plain"`. Other files, and images or PDFs while staff's model cannot read them, get a
+text, such as text, Markdown, CSV or JSON. Other files, and images or PDFs while staff's model cannot read them, get a
 `BadRequestError`. The whole request body is at most 4 MiB (a larger one gets a 413), so send a large image
 as an `https:` URL.
 
