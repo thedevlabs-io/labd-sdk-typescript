@@ -32,8 +32,9 @@
     "prepare": "lefthook install",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --max-warnings=0 .",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.build.cjs.json && echo '{\"type\":\"commonjs\"}' > dist/cjs/package.json",
+    "check:exports": "node scripts/check-exports.mjs",
     "prepack": "pnpm build"
   },
   "engines": {
