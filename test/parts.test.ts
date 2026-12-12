@@ -44,7 +44,12 @@ describe("content parts", () => {
     });
   });
 
-  it("refuses a path with an extension it cannot map to a type", async () => {
+  it("sends any file path that is not a PDF as plain text, such as a CSV file", async () => {
+    const part = await filePartFromPath(fileURLToPath(new URL("fixtures/weather.csv", import.meta.url)));
+    expect(part.file).toEqual({ filename: "weather.csv", file_data: `data:text/plain;base64,${btoa("city,celsius\nPune,31\n")}` });
+  });
+
+  it("refuses an image path with an extension it cannot map to a type", async () => {
     await expect(imagePartFromPath(NOTE_PATH)).rejects.toThrow(
       new LabdError('Unknown type for "note.txt". Use .png, .jpg, .jpeg, .gif, .webp, or call imagePartFromBytes with a mimeType.'),
     );

@@ -12,27 +12,18 @@ const IMAGE_TYPES: Record<string, string> = {
   ".webp": "image/webp",
 };
 
-const FILE_TYPES: Record<string, string> = {
-  ".pdf": "application/pdf",
-  ".txt": "text/plain",
-  ".md": "text/plain",
-};
-
 export async function imagePartFromPath(path: string): Promise<ChatCompletionContentPartImage> {
-  const mimeType = mimeTypeOf(path, IMAGE_TYPES, "imagePartFromBytes");
+  const mimeType = IMAGE_TYPES[extname(path).toLowerCase()];
+  if (mimeType === undefined) {
+    const extensions = Object.keys(IMAGE_TYPES).join(", ");
+    throw new LabdError(`Unknown type for "${basename(path)}". Use ${extensions}, or call imagePartFromBytes with a mimeType.`);
+  }
   return imagePartFromBytes(await readFile(path), mimeType);
 }
 
 export async function filePartFromPath(path: string): Promise<ChatCompletionContentPartFile> {
-  const mimeType = mimeTypeOf(path, FILE_TYPES, "filePartFromBytes");
+  // labd reads a PDF or any UTF-8 text file. It refuses other files with a 400.
+  const mimeType = extname(path).toLowerCase() === ".pdf" ? "application/pdf" : "text/plain";
   return filePartFromBytes(await readFile(path), { filename: basename(path), mimeType });
 }
 
-function mimeTypeOf(path: string, types: Record<string, string>, bytesHelper: string): string {
-  const mimeType = types[extname(path).toLowerCase()];
-  if (mimeType === undefined) {
-    const extensions = Object.keys(types).join(", ");
-    throw new LabdError(`Unknown type for "${basename(path)}". Use ${extensions}, or call ${bytesHelper} with a mimeType.`);
-  }
-  return mimeType;
-}
