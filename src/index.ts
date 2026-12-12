@@ -14,3 +14,7 @@ export {
   RateLimitError,
   type APIErrorInit,
 } from "./errors.js";
+export { ChatCompletionStream, type ChatCompletionStreamEvent } from "./chat-completion-stream.js";
+export { Chat, Completions } from "./resources/chat.js";
+export { Stream } from "./streaming.js";
+export type * from "./types.js";

@@ -65,15 +65,29 @@ const ERROR_CLASSES: Partial<Record<number, typeof APIError>> = {
   429: RateLimitError,
 };
 
+// An error event inside a stream has no HTTP status, so its OpenAI error type picks the class.
+const ERROR_CLASSES_BY_TYPE: Partial<Record<string, typeof APIError>> = {
+  invalid_request_error: BadRequestError,
+  authentication_error: AuthenticationError,
+  permission_error: PermissionDeniedError,
+  not_found_error: NotFoundError,
+  rate_limit_error: RateLimitError,
+  api_error: InternalServerError,
+};
+
 export function makeAPIError(status: number | undefined, body: unknown, headers: Headers): APIError {
-  const ErrorClass = errorClassFor(status);
+  const ErrorClass = status === undefined ? errorClassByType(body) : errorClassByStatus(status);
   return new ErrorClass({ message: errorMessage(status, body), status, body, headers });
 }
 
-function errorClassFor(status: number | undefined): typeof APIError {
-  if (status === undefined) return APIError;
+function errorClassByStatus(status: number): typeof APIError {
   if (status >= 500) return InternalServerError;
   return ERROR_CLASSES[status] ?? APIError;
+}
+
+function errorClassByType(body: unknown): typeof APIError {
+  const type = stringField(errorDetail(body), "type");
+  return (type === undefined ? undefined : ERROR_CLASSES_BY_TYPE[type]) ?? APIError;
 }
 
 export async function errorFromResponse(response: Response): Promise<APIError> {
