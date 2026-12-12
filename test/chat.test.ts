@@ -83,10 +83,12 @@ describe("chat.completions.create", () => {
     expect(received).toHaveLength(1);
   });
 
-  it("does not retry a request after its stream started", async () => {
+  it("raises a network drop after the stream started as APIConnectionError, without a retry", async () => {
     const fetch = sseFetch([sseText([chunk({ content: "Hel" })]).replace("data: [DONE]\n\n", "")], new TypeError("terminated"));
     const stream = await testClient(fetch).chat.completions.create({ model: "labd", messages: MESSAGES, stream: true });
-    await expect(collect(stream)).rejects.toThrow("terminated");
+    const error = await collect(stream).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(APIConnectionError);
+    expect(error).toMatchObject({ cause: new TypeError("terminated") });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 });
@@ -105,9 +107,9 @@ describe("chat.completions.stream", () => {
     const final = await stream.finalChatCompletion();
     expect(events.filter((event) => event.type !== "chunk")).toEqual<ChatCompletionStreamEvent[]>([
       { type: "content.delta", delta: "Let me check.", snapshot: "Let me check." },
+      { type: "content.done", content: "Let me check." },
       { type: "tool_calls.function.arguments.delta", index: 0, name: "weather", arguments: '{"ci', arguments_delta: '{"ci' },
       { type: "tool_calls.function.arguments.delta", index: 0, name: "weather", arguments: '{"city":"Pune"}', arguments_delta: 'ty":"Pune"}' },
-      { type: "content.done", content: "Let me check." },
       { type: "tool_calls.function.arguments.done", index: 0, name: "weather", arguments: '{"city":"Pune"}' },
     ]);
     expect(final.choices[0]).toEqual({

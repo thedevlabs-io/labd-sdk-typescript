@@ -37,7 +37,7 @@ async function* readItems<Item>(response: Response, controller: AbortController)
     if (!done) throw new APIConnectionError(undefined, "The stream ended before [DONE], so the answer is incomplete.");
   } catch (error) {
     if (controller.signal.aborted) return;
-    throw error;
+    throw error instanceof LabdError ? error : new APIConnectionError(error);
   } finally {
     if (!done) controller.abort();
   }

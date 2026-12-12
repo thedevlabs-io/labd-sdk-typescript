@@ -78,6 +78,7 @@ type OpenToolCall = { index: number; call: ChatCompletionMessageToolCall };
 class CompletionSnapshot {
   #chunk: ChatCompletionChunk | undefined;
   #content: string | null = null;
+  #contentDone = false;
   readonly #toolCalls: ChatCompletionMessageToolCall[] = [];
   #openToolCall: OpenToolCall | undefined;
   #finishReason: FinishReason | null = null;
@@ -128,7 +129,7 @@ class CompletionSnapshot {
   #addToolCall(delta: ChatCompletionChunkToolCall): ChatCompletionStreamEvent[] {
     const { index } = delta;
     const previous = this.#openToolCall;
-    const events = previous && previous.index !== index ? [toolCallDone(previous)] : [];
+    const events = previous?.index === index ? [] : [...this.#endContent(), ...(previous ? [toolCallDone(previous)] : [])];
     const call = (this.#toolCalls[index] ??= { id: "", type: "function", function: { name: "", arguments: "" } });
     this.#openToolCall = { index, call };
     if (delta.id) call.id = delta.id;
@@ -142,10 +143,17 @@ class CompletionSnapshot {
   #finish(finishReason: FinishReason | null): ChatCompletionStreamEvent[] {
     if (!finishReason) return [];
     this.#finishReason = finishReason;
-    const events: ChatCompletionStreamEvent[] = this.#content === null ? [] : [{ type: "content.done", content: this.#content }];
+    const events = this.#endContent();
     if (this.#openToolCall) events.push(toolCallDone(this.#openToolCall));
     this.#openToolCall = undefined;
     return events;
+  }
+
+  // The OpenAI SDK ends the content once, when the first tool call starts or when the choice finishes.
+  #endContent(): ChatCompletionStreamEvent[] {
+    if (this.#content === null || this.#contentDone) return [];
+    this.#contentDone = true;
+    return [{ type: "content.done", content: this.#content }];
   }
 }
 
