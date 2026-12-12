@@ -1,0 +1,17 @@
+output: [meta, summary, failure, execution_info, skips]
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: lint
+      glob: "*.{ts,tsx,mts,cts,js,mjs,cjs}"
+      run: pnpm exec eslint --max-warnings=0 --no-warn-ignored {staged_files}
+    - name: typecheck
+      run: pnpm typecheck
+
+pre-push:
+  jobs:
+    - name: test
+      run: pnpm test
+    - name: build
+      run: pnpm build
