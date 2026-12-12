@@ -73,8 +73,12 @@ function fetchError(error: unknown, controller: AbortController, userSignal: Abo
   return new APIConnectionError(error);
 }
 
+// The server sends x-should-retry: false after it charged a call, so a retry cannot charge it again.
 // The allowance resets at the start of the next month, so a retry cannot succeed sooner.
-function isRetryable({ status, code }: APIError): boolean {
+function isRetryable({ status, code, headers }: APIError): boolean {
+  const shouldRetry = headers?.get("x-should-retry");
+  if (shouldRetry === "true") return true;
+  if (shouldRetry === "false") return false;
   if (status === undefined || code === "allowance_exhausted") return false;
   return status === 408 || status === 409 || status === 429 || status >= 500;
 }

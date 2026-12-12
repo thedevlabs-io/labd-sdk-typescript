@@ -109,6 +109,21 @@ describe("retries", () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
+  it("does not retry a 503 with x-should-retry: false, so a charged call is not charged again", async () => {
+    const fetch = mockFetch(jsonResponse({ error: { message: "Busy." } }, 503, { "x-should-retry": "false", "retry-after": "60" }));
+    await expect(testClient(fetch).get("/x")).rejects.toBeInstanceOf(InternalServerError);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a 400 with x-should-retry: true", async () => {
+    vi.useFakeTimers();
+    const fetch = mockFetch(jsonResponse({ error: { message: "Bad." } }, 400, { "x-should-retry": "true" }), jsonResponse({ ok: true }));
+    const result = testClient(fetch).get("/x");
+    await vi.advanceTimersByTimeAsync(500);
+    await expect(result).resolves.toEqual({ ok: true });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("does not retry a 400", async () => {
     const fetch = mockFetch(jsonResponse({ error: { message: "Bad." } }, 400));
     await expect(testClient(fetch).get("/x")).rejects.toBeInstanceOf(BadRequestError);
