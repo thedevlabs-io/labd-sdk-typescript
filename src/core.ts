@@ -27,6 +27,14 @@ export async function send(request: HttpRequest, policy: SendPolicy): Promise<Ht
   }
 }
 
+export async function readText({ response, controller }: HttpResponse): Promise<string> {
+  try {
+    return await response.text();
+  } catch (error) {
+    throw controller.signal.aborted ? new APIUserAbortError() : new APIConnectionError(error);
+  }
+}
+
 async function attemptOnce(request: HttpRequest, policy: SendPolicy, retry: number): Promise<Attempt> {
   const canRetry = retry < policy.maxRetries;
   let sent: HttpResponse;

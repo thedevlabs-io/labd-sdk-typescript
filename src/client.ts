@@ -1,4 +1,4 @@
-import { send, type Fetch, type HttpResponse } from "./core.js";
+import { readText, send, type Fetch, type HttpResponse } from "./core.js";
 import { LabdError } from "./errors.js";
 import { parseJson } from "./json.js";
 
@@ -42,13 +42,11 @@ export class Labd {
   }
 
   async get<T>(path: string, options?: RequestOptions): Promise<T> {
-    const { response } = await this.send("GET", path, undefined, options);
-    return parseJson<T>(await response.text());
+    return parseJson<T>(await readText(await this.send("GET", path, undefined, options)));
   }
 
   async post<T>(path: string, body: unknown, options?: RequestOptions): Promise<T> {
-    const { response } = await this.send("POST", path, body, options);
-    return parseJson<T>(await response.text());
+    return parseJson<T>(await readText(await this.send("POST", path, body, options)));
   }
 
   protected send(method: "GET" | "POST", path: string, body: unknown, options: RequestOptions = {}): Promise<HttpResponse> {
