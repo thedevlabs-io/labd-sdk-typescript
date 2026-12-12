@@ -245,7 +245,9 @@ The client retries a request twice by default after a 408, 409, 429 or 5xx statu
 error or a timeout. It waits 0.5 s before the first retry and doubles the wait each time, up to 8 s. A random
 jitter makes each wait up to 25% shorter. When the response has a `Retry-After` header of up to 60 seconds,
 the client waits that long instead. A longer `Retry-After` uses the backoff. A 429 with the code
-`allowance_exhausted` is never retried, because the allowance resets only at the start of the next month. A
+`allowance_exhausted` is never retried, because the allowance resets only at the start of the next month. An
+`x-should-retry` response header overrides these rules, as in the OpenAI SDK: `false` stops the retry (the
+server sends it after it charged the call, so a retry cannot charge it again), and `true` retries any status. A
 request is never retried after a successful response arrived, so a stream that breaks midway throws. Set
 `maxRetries: 0` to turn retries off.
 
