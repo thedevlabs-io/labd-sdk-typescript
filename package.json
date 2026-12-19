@@ -2,6 +2,7 @@
   "name": "@thedevlabs-io/labd",
   "version": "0.1.0",
   "description": "The labd SDK for TypeScript and JavaScript: an OpenAI-compatible client for labd's AI.",
+  "license": "MIT",
   "type": "module",
   "homepage": "https://github.com/thedevlabs-io/labd-sdk-typescript#readme",
   "bugs": {
