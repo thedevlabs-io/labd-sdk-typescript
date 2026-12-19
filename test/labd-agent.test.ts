@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { InternalServerError, NotFoundError, type ChatCompletionStreamEvent, type Fetch } from "../src/index.js";
 import { testClient } from "./helpers.js";
 
-// The fixtures copy the responses that labd-agent's test/openai.test.ts asserts (labd-agent PRs 22 to 26).
+// The fixtures copy the responses that the tests of the labd-agent server assert.
 // Values that those tests match loosely, such as ids, times and most credit fields, are filled in.
 const FIXTURES = new URL("fixtures/labd-agent/", import.meta.url);
 const REQUEST_ID = "5f0e7a2c-1b3d-4e6f-8a9b-0c1d2e3f4a5b";
