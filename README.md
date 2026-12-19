@@ -4,7 +4,7 @@ The labd SDK for TypeScript and JavaScript. It calls labd's OpenAI-compatible AP
 `https://agent.thedevlabs.io/v1` with a labd API key, and every call is charged to the key owner's monthly
 allowance.
 
-It is published privately to GitHub Packages as `@thedevlabs-io/labd`. It has no runtime dependencies and
+It is published to GitHub Packages as `@thedevlabs-io/labd`. It has no runtime dependencies and
 uses `fetch`, so it runs in Node 18 or later, browsers, Cloudflare Workers, Deno and Bun. The package has ESM
 and CommonJS builds with type declarations.
 
@@ -43,8 +43,8 @@ project's `.npmrc`.
 
 ## Quick start
 
-Create an API key at `/v1/credentials` and keep it in the `LABD_API_KEY` environment variable. Never put the
-key in code.
+Sign in to labd and create an API key at <https://learn.thedevlabs.io/developer>. Keep it in the `LABD_API_KEY`
+environment variable. Never put the key in code.
 
 ```ts
 import { Labd } from "@thedevlabs-io/labd";
@@ -190,7 +190,7 @@ Parts go only in `user` messages. The other roles take text, and the types do no
   `node:fs`, so they are in the `@thedevlabs-io/labd/node` entry. That entry works in Node, Deno and Bun.
 
 The file helpers send `file_data` as a `data:` URL. labd reads a PDF, or any file that decodes as UTF-8
-text, such as text, Markdown, CSV or JSON. Other files, and images or PDFs while staff's model cannot read them, get a
+text, such as text, Markdown, CSV or JSON. Other files, and images or PDFs that the current model cannot read, get a
 `BadRequestError`. The whole request body is at most 4 MiB (a larger one gets a 413), so send a large image
 as an `https:` URL.
 
