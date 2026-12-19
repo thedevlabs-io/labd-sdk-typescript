@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "The labd SDK for TypeScript and JavaScript: an OpenAI-compatible client for labd's AI.",
   "type": "module",
+  "homepage": "https://github.com/thedevlabs-io/labd-sdk-typescript#readme",
+  "bugs": {
+    "url": "https://github.com/thedevlabs-io/labd-sdk-typescript/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/thedevlabs-io/labd-sdk-typescript.git"
