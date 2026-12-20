@@ -1,17 +1,10 @@
 {
-  "name": "@thedevlabs-io/labd",
+  "name": "@thedevlabs-io/labd-sdk",
   "version": "0.1.0",
   "description": "The labd SDK for TypeScript and JavaScript: an OpenAI-compatible client for labd's AI.",
   "license": "MIT",
   "type": "module",
-  "homepage": "https://github.com/thedevlabs-io/labd-sdk-typescript#readme",
-  "bugs": {
-    "url": "https://github.com/thedevlabs-io/labd-sdk-typescript/issues"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/thedevlabs-io/labd-sdk-typescript.git"
-  },
+  "homepage": "https://docs.thedevlabs.io",
   "exports": {
     ".": {
       "import": {
@@ -41,7 +34,8 @@
   ],
   "sideEffects": false,
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
   },
   "scripts": {
     "prepare": "lefthook install",
