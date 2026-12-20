@@ -4,42 +4,18 @@ The labd SDK for TypeScript and JavaScript. It calls labd's OpenAI-compatible AP
 `https://agent.thedevlabs.io/v1` with a labd API key, and every call is charged to the key owner's monthly
 allowance.
 
-It is published to GitHub Packages as `@thedevlabs-io/labd`. It has no runtime dependencies and
+It is published to npm as `@thedevlabs-io/labd-sdk`. It has no runtime dependencies and
 uses `fetch`, so it runs in Node 18 or later, browsers, Cloudflare Workers, Deno and Bun. The package has ESM
-and CommonJS builds with type declarations.
+and CommonJS builds with type declarations. The documentation is at <https://docs.thedevlabs.io>.
 
 The names follow the OpenAI Node SDK: `client.chat.completions.create`, the same error classes and the same
 retry rules. The one model is `labd`. labd staff choose the model behind it.
 
 ## Install
 
-GitHub Packages needs a token even for installs.
-
-1. Get a token with the `read:packages` scope. With the GitHub CLI, add the scope to its token with
-   `gh auth refresh -h github.com -s read:packages`. Otherwise create a personal access token (classic) with
-   that scope. GitHub Packages does not take fine-grained tokens for npm installs.
-2. Export it in your shell profile, for example `export NODE_AUTH_TOKEN="$(gh auth token)"`.
-3. Add this line to your own `~/.npmrc`:
-
-   ```ini
-   //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
-   ```
-
-4. Add this line to the `.npmrc` of your project, so that the `@thedevlabs-io` scope comes from GitHub
-   Packages:
-
-   ```ini
-   @thedevlabs-io:registry=https://npm.pkg.github.com
-   ```
-
-5. Install the package:
-
-   ```sh
-   npm install @thedevlabs-io/labd
-   ```
-
-pnpm 12 reads auth tokens only from the user config, so keep the token line in `~/.npmrc` and not in the
-project's `.npmrc`.
+```sh
+npm install @thedevlabs-io/labd-sdk
+```
 
 ## Quick start
 
@@ -47,7 +23,7 @@ Sign in to labd and create an API key at <https://learn.thedevlabs.io/developer>
 environment variable. Never put the key in code.
 
 ```ts
-import { Labd } from "@thedevlabs-io/labd";
+import { Labd } from "@thedevlabs-io/labd-sdk";
 
 const client = new Labd();
 
@@ -133,7 +109,7 @@ stops it, and the iteration then throws `APIUserAbortError`.
 a string or a value that the SDK sends as JSON. A handler that returns nothing sends `null`.
 
 ```ts
-import type { RunnableTool } from "@thedevlabs-io/labd";
+import type { RunnableTool } from "@thedevlabs-io/labd-sdk";
 
 const weather: RunnableTool = {
   type: "function",
@@ -163,8 +139,8 @@ To run tools yourself, pass `tools` and `tool_choice` to `create` and send the `
 ## Images and files
 
 ```ts
-import { imagePart, imagePartFromBytes, filePartFromBytes } from "@thedevlabs-io/labd";
-import { imagePartFromPath, filePartFromPath } from "@thedevlabs-io/labd/node";
+import { imagePart, imagePartFromBytes, filePartFromBytes } from "@thedevlabs-io/labd-sdk";
+import { imagePartFromPath, filePartFromPath } from "@thedevlabs-io/labd-sdk/node";
 
 const completion = await client.chat.completions.create({
   messages: [
@@ -187,7 +163,7 @@ Parts go only in `user` messages. The other roles take text, and the types do no
   `Uint8Array` (a Node `Buffer` is one) or an `ArrayBuffer`.
 - `imagePartFromPath` reads an image and takes its type from the extension: `.png`, `.jpg`, `.jpeg`, `.gif`
   or `.webp`. `filePartFromPath` sends a `.pdf` file as a PDF and any other file as plain text. Both need
-  `node:fs`, so they are in the `@thedevlabs-io/labd/node` entry. That entry works in Node, Deno and Bun.
+  `node:fs`, so they are in the `@thedevlabs-io/labd-sdk/node` entry. That entry works in Node, Deno and Bun.
 
 The file helpers send `file_data` as a `data:` URL. labd reads a PDF, or any file that decodes as UTF-8
 text, such as text, Markdown, CSV or JSON. Other files, and images or PDFs that the current model cannot read, get a
@@ -228,7 +204,7 @@ Every error is a `LabdError`. A failed request throws an `APIError` subclass wit
 the server did not answer within `timeout`. `APIUserAbortError` means your `signal` aborted the request.
 
 ```ts
-import { RateLimitError } from "@thedevlabs-io/labd";
+import { RateLimitError } from "@thedevlabs-io/labd-sdk";
 
 try {
   await client.chat.completions.create({ messages });

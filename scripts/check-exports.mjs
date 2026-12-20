@@ -2,8 +2,8 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const entries = [
-  ["@thedevlabs-io/labd", "Labd"],
-  ["@thedevlabs-io/labd/node", "filePartFromPath"],
+  ["@thedevlabs-io/labd-sdk", "Labd"],
+  ["@thedevlabs-io/labd-sdk/node", "filePartFromPath"],
 ];
 
 for (const [specifier, name] of entries) {
