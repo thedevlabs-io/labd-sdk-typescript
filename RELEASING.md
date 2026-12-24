@@ -37,12 +37,12 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm check:exports
 npm pack --dry-run   # dist/, LICENSE, README.md and package.json only
 ```
 
-**Publish.** Set `V` to the version in `package.json`. `npm publish` runs `pnpm build` first (the `prepack`
+**Publish.** `V` is the version in `package.json`. `npm publish` runs `pnpm build` first (the `prepack`
 script) and asks for the 2FA code. A `@thedevlabs-io:registry` line in an `.npmrc` overrides the
 `publishConfig.registry` in `package.json`, so the commands set the scope back to npm.
 
 ```sh
-V=0.1.0
+V=$(node -p "require('./package.json').version")
 npm whoami   # an account that can publish to the @thedevlabs-io scope
 npm publish --access public --@thedevlabs-io:registry=https://registry.npmjs.org/
 ```
