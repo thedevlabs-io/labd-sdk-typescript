@@ -48,6 +48,7 @@ export type FunctionDefinition = {
   name: string;
   description?: string;
   parameters?: Record<string, unknown>;
+  strict?: boolean;
 };
 
 export type ChatCompletionTool = { type: "function"; function: FunctionDefinition };
@@ -57,7 +58,7 @@ export type ChatCompletionToolChoiceOption = "auto" | "none" | "required" | { ty
 export type ResponseFormat =
   | { type: "text" }
   | { type: "json_object" }
-  | { type: "json_schema"; json_schema: { name: string; description?: string; schema?: Record<string, unknown>; strict?: boolean } };
+  | { type: "json_schema"; json_schema: { name: string; description?: string; schema: Record<string, unknown>; strict?: boolean } };
 
 export type ChatCompletionCreateParamsBase = {
   // The client sends "labd" when the params have no model.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APIConnectionError, APIUserAbortError, InternalServerError, type ChatCompletionChunk, type ChatCompletionStreamEvent } from "../src/index.js";
+import { APIConnectionError, APIUserAbortError, InternalServerError, type ChatCompletionChunk, type ChatCompletionStreamEvent, type ChatCompletionTool, type ResponseFormat } from "../src/index.js";
 import { CREDITS, chunk, jsonResponse, mockFetch, requestOf, sseFetch, sseText, testClient } from "./helpers.js";
 
 const MESSAGES = [{ role: "user" as const, content: "Hi" }];
@@ -40,8 +40,18 @@ describe("chat.completions.create", () => {
   it("sends the OpenAI fields that labd ignores, so OpenAI SDK code compiles unchanged", async () => {
     const fetch = mockFetch(jsonResponse(COMPLETION));
     const ignored = { temperature: 0.2, top_p: 1, presence_penalty: 0, frequency_penalty: 0, seed: 1, user: "u-1" };
-    await testClient(fetch).chat.completions.create({ model: "labd", messages: MESSAGES, ...ignored });
-    expect(requestOf(fetch).init.body).toBe(JSON.stringify({ model: "labd", messages: MESSAGES, ...ignored }));
+    const tools: ChatCompletionTool[] = [{ type: "function", function: { name: "weather", strict: true } }];
+    await testClient(fetch).chat.completions.create({ model: "labd", messages: MESSAGES, tools, ...ignored });
+    expect(requestOf(fetch).init.body).toBe(JSON.stringify({ model: "labd", messages: MESSAGES, tools, ...ignored }));
+  });
+
+  it("takes a json_schema format only with its schema, as labd does", () => {
+    const formats: ResponseFormat[] = [
+      { type: "json_schema", json_schema: { name: "answer", schema: { type: "object" } } },
+      // @ts-expect-error: labd answers 400 to a json_schema without a schema.
+      { type: "json_schema", json_schema: { name: "answer" } },
+    ];
+    expect(formats).toHaveLength(2);
   });
 
   it("streams chunks when the SSE events arrive split across network reads", async () => {
