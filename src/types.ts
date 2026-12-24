@@ -48,6 +48,7 @@ export type FunctionDefinition = {
   name: string;
   description?: string;
   parameters?: Record<string, unknown>;
+  strict?: boolean;
 };
 
 export type ChatCompletionTool = { type: "function"; function: FunctionDefinition };
